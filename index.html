@@ -1,658 +1,776 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-  <meta charset="UTF-8">
-
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1.0"
-  >
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
   <title>CBNN: Breaking News</title>
 
   <style>
-    body {
-      font-family: Georgia, "Times New Roman", serif;
-      max-width: 950px;
-      margin: 0 auto;
-      padding: 30px 30px 70px;
-      line-height: 1.75;
-      background-color: #f7f7f7;
-      color: #111111;
+    :root {
+      --navy: #07182f;
+      --blue: #123f72;
+      --red: #c9202f;
+      --gold: #ffd83d;
+      --paper: #f7f4ec;
+      --ink: #172033;
+      --muted: #627083;
+      --green: #137a48;
+      --border: #cbd3dd;
     }
 
-    .game-panel {
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at top left, rgba(255, 255, 255, 0.08), transparent 25%),
+        linear-gradient(135deg, var(--navy), var(--blue));
+      color: var(--ink);
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1.65;
+      min-height: 100vh;
+    }
+
+    .top-bar {
       position: sticky;
       top: 0;
-      z-index: 100;
-      background-color: #f7f7f7;
-      border-bottom: 3px solid #111111;
-      padding: 15px 10px;
-      margin-bottom: 30px;
-      text-align: center;
+      z-index: 1000;
+      display: flex;
+      justify-content: center;
+      background: rgba(7, 24, 47, 0.97);
+      border-bottom: 4px solid var(--red);
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.28);
+      padding: 12px 16px;
+    }
+
+    .timer-panel {
+      width: min(1040px, 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      color: white;
     }
 
     .timer-label {
-      font-family: Arial, sans-serif;
-      font-size: 15px;
-      font-weight: bold;
+      color: #b9c9dd;
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
-      letter-spacing: 1px;
     }
 
     #timer {
-      font-family: "Courier New", monospace;
-      font-size: 38px;
-      font-weight: bold;
-      margin-top: 3px;
+      margin-top: 2px;
+      color: var(--gold);
+      font-family: "Courier New", Courier, monospace;
+      font-size: clamp(1.5rem, 5vw, 2.1rem);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      line-height: 1;
     }
 
-    #selection-count {
-      font-family: Arial, sans-serif;
-      font-size: 15px;
-      margin-top: 4px;
+    .selection-count {
+      text-align: right;
+      color: #dce8f6;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .page {
+      width: min(1040px, calc(100% - 28px));
+      margin: 28px auto 60px;
+    }
+
+    .news-card {
+      overflow: hidden;
+      background: var(--paper);
+      border: 4px solid white;
+      border-radius: 16px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.32);
+    }
+
+    .masthead {
+      position: relative;
+      overflow: hidden;
+      background:
+        linear-gradient(130deg, rgba(255, 255, 255, 0.1), transparent 55%),
+        var(--red);
+      color: white;
+      padding: 28px 30px 24px;
+      border-bottom: 8px solid var(--navy);
+    }
+
+    .masthead::after {
+      content: "";
+      position: absolute;
+      right: -35px;
+      top: -70px;
+      width: 220px;
+      height: 220px;
+      border: 22px solid rgba(255, 255, 255, 0.08);
+      border-radius: 50%;
+    }
+
+    .masthead-kicker {
+      margin-bottom: 5px;
+      color: var(--gold);
+      font-size: 0.8rem;
+      font-weight: 900;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
     }
 
     h1 {
-      text-align: center;
-      font-size: 40px;
-      margin-top: 0;
-      margin-bottom: 20px;
+      position: relative;
+      z-index: 1;
+      margin: 0;
+      font-size: clamp(2rem, 7vw, 4.2rem);
+      font-weight: 1000;
+      letter-spacing: -0.055em;
+      line-height: 0.98;
+      text-transform: uppercase;
+    }
+
+    .broadcast-intro {
+      position: relative;
+      z-index: 1;
+      max-width: 760px;
+      margin: 18px 0 0;
+      font-size: 1.05rem;
+      font-weight: 700;
     }
 
     .instructions {
-      max-width: 750px;
-      margin: 0 auto 40px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 20px;
+      align-items: center;
+      background: #e7edf4;
+      border-bottom: 1px solid var(--border);
+      padding: 19px 30px;
+    }
+
+    .instructions strong {
+      color: var(--red);
+    }
+
+    .instructions p {
+      margin: 0;
+    }
+
+    .goal-badge {
+      min-width: 110px;
+      background: var(--navy);
+      color: white;
+      border-radius: 999px;
+      padding: 8px 15px;
       text-align: center;
-      font-family: Arial, sans-serif;
-      font-size: 16px;
-      line-height: 1.5;
+      font-size: 0.9rem;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .report {
+      padding: 12px 30px 34px;
+    }
+
+    .section {
+      margin-top: 30px;
     }
 
     .section-heading {
-      font-size: 26px;
-      font-weight: bold;
-      margin-top: 42px;
-      margin-bottom: 15px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0 0 18px;
+      color: var(--navy);
+      font-size: clamp(1.35rem, 4vw, 2rem);
+      font-weight: 1000;
+      line-height: 1.15;
+      text-transform: uppercase;
     }
 
-    p {
-      font-size: 19px;
-      margin-top: 0;
-      margin-bottom: 24px;
+    .section-heading::before {
+      content: "";
+      flex: 0 0 9px;
+      align-self: stretch;
+      min-height: 34px;
+      background: var(--red);
+      border-radius: 4px;
     }
 
-    .clickable {
+    .paragraph {
+      margin: 0 0 18px;
+      font-size: 1.04rem;
+    }
+
+    .signoff {
+      margin-top: 28px;
+      background: var(--navy);
+      color: white;
+      border-left: 8px solid var(--gold);
+      border-radius: 8px;
+      padding: 18px 20px;
+      font-weight: 800;
+    }
+
+    .clickable-word {
+      display: inline;
+      border-radius: 4px;
       cursor: pointer;
-      border-radius: 3px;
       transition:
-        background-color 0.15s ease,
-        color 0.15s ease;
+        background-color 0.12s ease,
+        box-shadow 0.12s ease,
+        color 0.12s ease;
     }
 
-    .clickable:hover {
-      background-color: #e5e5e5;
+    .clickable-word:hover {
+      background: rgba(255, 216, 61, 0.3);
+      box-shadow: 0 0 0 2px rgba(255, 216, 61, 0.3);
     }
 
-    .selected {
-      background-color: #ffe875;
-      color: #111111;
-      font-weight: bold;
+    .clickable-word.selected {
+      background: var(--gold);
+      color: #111;
+      box-shadow: 0 0 0 2px var(--gold);
     }
 
-    .button-area {
-      margin-top: 45px;
-      text-align: center;
+    .controls {
+      position: sticky;
+      bottom: 0;
+      z-index: 900;
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 12px;
+      align-items: center;
+      background: rgba(247, 244, 236, 0.98);
+      border-top: 2px solid var(--border);
+      padding: 16px 20px;
+      backdrop-filter: blur(8px);
+    }
+
+    #result {
+      min-height: 25px;
+      color: var(--navy);
+      font-weight: 900;
+    }
+
+    #result.success {
+      color: var(--green);
+      font-size: 1.08rem;
     }
 
     button {
-      font-family: Arial, sans-serif;
-      font-size: 17px;
-      font-weight: bold;
-      padding: 14px 26px;
-      margin: 8px;
-      border: 2px solid #111111;
-      border-radius: 5px;
+      border: 0;
+      border-radius: 8px;
+      padding: 12px 18px;
+      font: inherit;
+      font-weight: 900;
       cursor: pointer;
+      transition:
+        transform 0.12s ease,
+        filter 0.12s ease;
     }
 
-    button:disabled {
+    button:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    #clearButton {
+      background: #d9e0e8;
+      color: var(--navy);
+    }
+
+    #checkButton {
+      background: var(--red);
+      color: white;
+    }
+
+    #checkButton:disabled {
       cursor: default;
-      opacity: 0.55;
+      filter: grayscale(0.4);
+      opacity: 0.7;
+      transform: none;
     }
 
-    #check-button {
-      background-color: #111111;
-      color: #ffffff;
-    }
-
-    #check-button:hover:not(:disabled) {
-      background-color: #333333;
-    }
-
-    #reset-button {
-      background-color: #ffffff;
-      color: #111111;
-    }
-
-    #message {
+    .final-banner {
       display: none;
-      max-width: 650px;
-      margin: 25px auto 0;
+      margin: 0 30px 30px;
+      background: #e5f5eb;
+      color: #0d6338;
+      border: 3px solid #58a779;
+      border-radius: 12px;
       padding: 20px;
-      border: 3px solid #111111;
-      background-color: #ffffff;
-      font-family: Arial, sans-serif;
-      font-size: 18px;
-      line-height: 1.5;
+      text-align: center;
+      font-size: 1.2rem;
+      font-weight: 1000;
     }
 
-    #message.success {
-      border-width: 5px;
-      font-size: 21px;
-      animation: victoryPulse 0.8s ease-in-out 2;
-    }
-
-    .result-title {
+    .final-banner.visible {
       display: block;
-      font-size: 25px;
-      font-weight: bold;
-      margin-bottom: 8px;
     }
 
-    .finished .clickable {
-      cursor: default;
-    }
-
-    .finished .clickable:hover {
-      background-color: transparent;
-    }
-
-    .finished .selected:hover {
-      background-color: #ffe875;
-    }
-
-    @keyframes victoryPulse {
-      0% {
-        transform: scale(1);
+    @media (max-width: 720px) {
+      .timer-panel {
+        align-items: flex-end;
       }
 
-      50% {
-        transform: scale(1.025);
+      .selection-count {
+        font-size: 0.78rem;
       }
 
-      100% {
-        transform: scale(1);
+      .masthead,
+      .report {
+        padding-left: 20px;
+        padding-right: 20px;
+      }
+
+      .instructions {
+        grid-template-columns: 1fr;
+        padding-left: 20px;
+        padding-right: 20px;
+      }
+
+      .goal-badge {
+        justify-self: start;
+      }
+
+      .controls {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      #result {
+        grid-column: 1 / -1;
+      }
+
+      button {
+        padding: 12px 10px;
+      }
+
+      .final-banner {
+        margin-left: 20px;
+        margin-right: 20px;
       }
     }
   </style>
 </head>
 
 <body>
+  <header class="top-bar">
+    <div class="timer-panel">
+      <div>
+        <div class="timer-label">Official Time</div>
+        <div id="timer">00:00.00</div>
+      </div>
 
-  <div class="game-panel">
-    <div class="timer-label">Official Competition Time</div>
-
-    <div id="timer">00:00.00</div>
-
-    <div id="selection-count">
-      Words Selected: 0
+      <div class="selection-count">
+        <div>Selected</div>
+        <div><span id="selectedCount">0</span> words or phrases</div>
+      </div>
     </div>
-  </div>
+  </header>
 
-  <h1 id="title"></h1>
+  <main class="page">
+    <article class="news-card">
+      <header class="masthead">
+        <div class="masthead-kicker" data-clickable>
+          BB-Topia's Most Trusted News Source
+        </div>
 
-  <div class="instructions">
-    Hidden throughout Chen-Bot's broadcast are exactly 28 errors.
-    Click every word you believe contains an error. Selected words will
-    turn yellow. Click a selected word again to remove it. You may check
-    your answers as many times as you need, but the timer will continue
-    until all 28 errors have been found.
-  </div>
+        <h1 data-clickable>CBNN: Breaking News</h1>
 
-  <div id="news-story"></div>
+        <p class="broadcast-intro" data-clickable>
+          "Good evening, [[citzens]] of BB-Topia. I'm Chen-Bot, and [[hear]]
+          are this week's top stories."
+        </p>
+      </header>
 
-  <div class="button-area">
-    <button id="check-button">
-      Check My Answers
-    </button>
+      <section class="instructions">
+        <p>
+          Chen-Bot's broadcast has been corrupted. Click every spelling,
+          grammar, Fantasy BB28, and BB28 factual error. There are
+          <strong>28 total mistakes</strong>. Incorrect selections count
+          against you, and the timer will only stop when all 28 mistakes—and
+          nothing else—are selected.
+        </p>
 
-    <button id="reset-button">
-      Clear All Selections
-    </button>
+        <div class="goal-badge">28 Errors</div>
+      </section>
 
-    <div id="message"></div>
-  </div>
+      <div class="report">
+        <section class="section">
+          <h2 class="section-heading" data-clickable>
+            Fantasy BB28: Week One Complete
+          </h2>
+
+          <p class="paragraph" data-clickable>
+            The battle between Heroes and [[Villians]] is officially underway.
+          </p>
+
+          <p class="paragraph" data-clickable>
+            Before move-in, the Houseguests competed in [[Castng]] Chaos, where
+            Ryan won and earned the first overall pick in the Fantasy Draft.
+            Meanwhile, Mason's [[2nd Place Finish]] came with an unexpected
+            reward: he became the season's first Head of Household.
+          </p>
+
+          <p class="paragraph" data-clickable>
+            Mason activated The Great Divide, granting [[safely]] to himself,
+            Anna, Sophia, Tyler, and Cas for the week. That left [[Villains]]
+            Kace, Matt, Kerry, Garrett, and Max, along with the mysterious
+            Mastermind Ryan, eligible for nomination.
+          </p>
+
+          <p class="paragraph" data-clickable>
+            Mason [[nominate]] Matt and [[Max]] for eviction.
+          </p>
+
+          <p class="paragraph" data-clickable>
+            The first Power of Veto competition, "[[Eviction!]]", was won by
+            Max, who [[choose]] not to use the Veto, keeping nominations the
+            same.
+          </p>
+
+          <p class="paragraph" data-clickable>
+            On eviction night, the House voted [[6–2]] to evict Garrett, making
+            him the first casualty of the season. With Garrett's departure,
+            the game now stands at [[5 Heroes]], [[4 Villains]], and 1
+            Mastermind.
+          </p>
+        </section>
+
+        <section class="section">
+          <h2 class="section-heading" data-clickable>BB28 News Desk</h2>
+
+          <p class="paragraph" data-clickable>
+            The real [[Big Brother 27]] [[launch]] with one of the wildest
+            premieres in franchise history.
+          </p>
+
+          <p class="paragraph" data-clickable>
+            The season's time-travel twist began as [[15]] new Houseguests
+            traveled back in time to compete in 1988 Long Beach, California,
+            2018 Fiji, and 2010 Las Vegas to unleash reality veterans Angela
+            Murray, Rick [[Devins]], and Rachel Reilly into the game. Jason De
+            Puy, Rome Seymour, and [[Barrett Pfeiffer]] secured safety in their
+            respective era comps. The biggest [[suprise]] of the night was
+            watching the veterans enter the game.
+          </p>
+
+          <p class="paragraph" data-clickable>
+            Next, the entire cast traveled back [[150]] million years for the
+            opening Head of Household competition. There, Rachel's return came
+            to an abrupt end when she was chased by a velociraptor and thrown
+            into a volcano, allowing Survivor [[46]] winner Dee Valladares to
+            officially take her place in the game.
+          </p>
+
+          <p class="paragraph" data-clickable>
+            Dee [[waste]] no time making an impact, winning Head of Household
+            and nominating Mallory Aurichio, Taylor Brown, and Yash Patel.
+          </p>
+
+          <p class="paragraph" data-clickable>
+            The Power of Veto competition, "Back From the Future," featured Big
+            Brother legends Dr. Will Kirby and Howie Gordon. Mallory won the
+            Veto and removed herself from the block, forcing Dee to nominate
+            Ashley [[Trent]] as the replacement.
+          </p>
+
+          <p class="paragraph" data-clickable>
+            That led to the return of the BB [[Blockbster]], where Yash Patel
+            won safety, leaving Ashley and Taylor as the final nominees.
+          </p>
+
+          <p class="paragraph" data-clickable>
+            On eviction night, the House reached a unanimous decision, voting
+            [[13–1]] to evict Ashley, making her the first Houseguest sent home
+            this summer.
+          </p>
+        </section>
+
+        <section class="section">
+          <h2 class="section-heading" data-clickable>BB-Topia Forecast</h2>
+
+          <p class="paragraph" data-clickable>
+            Tomorrow's forecast [[call]] for sunny skies over Hero Headquarters,
+            storm clouds over Villain Valley, and a 100% chance of paranoia
+            inside the Big Brother House.
+          </p>
+        </section>
+
+        <p class="signoff" data-clickable>
+          This has been CBNN. I'm Chen-Bot. And remember... every great hero
+          needs a villain, and every blindside becomes tomorrow's [[headlne]].
+        </p>
+      </div>
+
+      <div id="finalBanner" class="final-banner">
+        Broadcast repaired! Final time:
+        <span id="finalTime">00:00.00</span>
+      </div>
+
+      <footer class="controls">
+        <div id="result" aria-live="polite">
+          Select every mistake, then check your answers.
+        </div>
+
+        <button id="clearButton" type="button">
+          Clear All Selections
+        </button>
+
+        <button id="checkButton" type="button">
+          Check Answers
+        </button>
+      </footer>
+    </article>
+  </main>
 
   <script>
-    const TOTAL_ERRORS = 28;
+    (() => {
+      const TOTAL_ERRORS = 28;
 
-    let gameFinished = false;
-    let startTime = Date.now();
-    let timerInterval;
+      const timerElement = document.getElementById("timer");
+      const selectedCountElement = document.getElementById("selectedCount");
+      const resultElement = document.getElementById("result");
+      const checkButton = document.getElementById("checkButton");
+      const clearButton = document.getElementById("clearButton");
+      const finalBanner = document.getElementById("finalBanner");
+      const finalTimeElement = document.getElementById("finalTime");
 
-    const titleText = `CBNN: BREAKING NEWS`;
+      let startTime = performance.now();
+      let finishTime = null;
+      let timerFrame = null;
+      let completed = false;
 
-    const sections = [
-      {
-        type: "paragraph",
-        text: `"Good evening, citzens of BB-Topia. I'm Chen-Bot, and hear are this week's top storys."`,
-        errors: ["citzens", "hear", "storys"]
-      },
+      /*
+        Anything enclosed in [[double brackets]] becomes one clickable,
+        correct answer. All other visible words become individual clickable
+        incorrect options.
+      */
+      function buildClickableContent(element) {
+        const source = element.textContent;
+        const fragment = document.createDocumentFragment();
 
-      {
-        type: "heading",
-        text: `Fantasy BB28: Week One Complete`,
-        errors: []
-      },
+        const answerPattern = /\[\[(.*?)\]\]/gs;
+        let currentIndex = 0;
+        let match;
 
-      {
-        type: "paragraph",
-        text: `The battle between Heroes and Villians is officially underway.`,
-        errors: ["Villians"]
-      },
+        while ((match = answerPattern.exec(source)) !== null) {
+          const normalText = source.slice(currentIndex, match.index);
+          appendNormalWords(fragment, normalText);
 
-      {
-        type: "paragraph",
-        text: `Before move-in, the Houseguests competed in Castng Chaos, where Ryan won and earned the first overall pick in the Fantasy Draft. Meanwhile, Mason's victory came with an unexpected reward: he became the season's first Head of Household.`,
-        errors: ["Castng", "victory"]
-      },
+          const answerSpan = createClickableSpan(
+            match[1],
+            true,
+            "correct-answer"
+          );
 
-      {
-        type: "paragraph",
-        text: `Mason activated The Great Divide, granting safely to himself, Anna, Sophia, Tyler, and Cas for the week. That left Villains Kace, Matt, Kerry, Garrett, and Max, along with the mysterious Mastermind Ryan, eligible for nomination.`,
-        errors: ["safely", "Villains"]
-      },
+          fragment.appendChild(answerSpan);
+          currentIndex = answerPattern.lastIndex;
+        }
 
-      {
-        type: "paragraph",
-        text: `Mason nominate Matt and Max.`,
-        errors: ["nominate", "Max"]
-      },
+        appendNormalWords(fragment, source.slice(currentIndex));
 
-      {
-        type: "paragraph",
-        text: `The first Power of Veto competition, "Eviction!", was won by Max, who choose not to use the Veto, keeping nominations the same.`,
-        errors: ["Eviction", "choose"]
-      },
-
-      {
-        type: "paragraph",
-        text: `On eviction night, the House voted 6–2 to evict Garrett, making him the first casualty of the season. With Garrett's departure, the game now stands at 5 Heroes, 4 Villains, and 1 Mastermind.`,
-        errors: ["6–2", "5 Heroes", "4 Villains"]
-      },
-
-      {
-        type: "heading",
-        text: `BB28 News Desk`,
-        errors: []
-      },
-
-      {
-        type: "paragraph",
-        text: `The real Big Brother 27 launch with one of the wildest premieres in franchise history.`,
-        errors: ["27", "launch"]
-      },
-
-      {
-        type: "paragraph",
-        text: `The season's time-travel twist introduced 15 new Houseguests alongside returning reality stars, but the biggest suprise came when Rachel Reilly briefly entered the house—only to be chased by a velociraptor and thrown into a volcano, clearing the way for Survivor 46 winner Dee Valladares to join the cast instead.`,
-        errors: ["15", "suprise", "46"]
-      },
-
-      {
-        type: "paragraph",
-        text: `The new Houseguests added players by traveling back in time to 1989 Long Beach, California; 2018 Fiji; and 2010 Las Vegas, where Rome, Chuk, and Jason respectively won safety.`,
-        errors: ["1989"]
-      },
-
-      {
-        type: "paragraph",
-        text: `Dee waste no time making an impact. The cast traveled back in time to 150 Million BC for the opening Head of Household competition, where Dee won power and nominated Mallory Aurichio, Taylor Brown, and Yash Patel.`,
-        errors: ["waste", "150 Million BC"]
-      },
-
-      {
-        type: "paragraph",
-        text: `The Power of Veto competition, "Back From the Future," featured Big Brother legends Dr. Will Kirby and Howie Gordon. Mallory won the Veto and removed herself from the block, forcing Dee to nominate Ashley Trent as the replacement.`,
-        errors: ["Trent"]
-      },
-
-      {
-        type: "paragraph",
-        text: `That led to the return of the BB Blockbster, where Yash Patel won safety, leaving Ashley and Taylor as the final nominees.`,
-        errors: ["Blockbster"]
-      },
-
-      {
-        type: "paragraph",
-        text: `On eviction night, the House reached a unanimous decision, voting 13–1 to evict Ashley, making her the first Houseguest sent home this summer.`,
-        errors: ["13–1"]
-      },
-
-      {
-        type: "heading",
-        text: `BB-Topia Forecast`,
-        errors: []
-      },
-
-      {
-        type: "paragraph",
-        text: `Tomorrow's forecast call for sunny skies over Hero Headquarters, storm clouds over Villain Valley, and a 100% chance of paranoia inside the Big Brother House.`,
-        errors: ["call"]
-      },
-
-      {
-        type: "paragraph",
-        text: `This has been CBNN. I'm Chen-Bot. And remember... every great hero needs a villain, and every blindside becomes tomorrow's headlne.`,
-        errors: ["headlne"]
-      }
-    ];
-
-    function cleanWord(word) {
-      return word
-        .replace(/^[^A-Za-z0-9À-ÿ–—'-]+/, "")
-        .replace(/[^A-Za-z0-9À-ÿ–—'-]+$/, "");
-    }
-
-    function formatTime(milliseconds) {
-      const totalCentiseconds = Math.floor(milliseconds / 10);
-      const minutes = Math.floor(totalCentiseconds / 6000);
-      const seconds = Math.floor((totalCentiseconds % 6000) / 100);
-      const centiseconds = totalCentiseconds % 100;
-
-      return (
-        String(minutes).padStart(2, "0") +
-        ":" +
-        String(seconds).padStart(2, "0") +
-        "." +
-        String(centiseconds).padStart(2, "0")
-      );
-    }
-
-    function updateTimer() {
-      if (gameFinished) {
-        return;
+        element.textContent = "";
+        element.appendChild(fragment);
       }
 
-      const elapsedTime = Date.now() - startTime;
+      function appendNormalWords(fragment, text) {
+        const pieces = text.match(/\s+|[^\s]+/g) || [];
 
-      document.getElementById("timer").textContent =
-        formatTime(elapsedTime);
-    }
+        pieces.forEach((piece) => {
+          if (/^\s+$/.test(piece)) {
+            fragment.appendChild(document.createTextNode(piece));
+          } else {
+            fragment.appendChild(
+              createClickableSpan(piece, false, "incorrect-option")
+            );
+          }
+        });
+      }
 
-    function updateSelectionCount() {
-      const selectedWords =
-        document.querySelectorAll(".selected").length;
+      function createClickableSpan(text, isCorrect, typeClass) {
+        const span = document.createElement("span");
 
-      document.getElementById("selection-count").textContent =
-        "Answers Selected: " + selectedWords;
-    }
+        span.className = `clickable-word ${typeClass}`;
+        span.textContent = text;
+        span.dataset.correct = String(isCorrect);
+        span.tabIndex = 0;
+        span.setAttribute("role", "button");
+        span.setAttribute("aria-pressed", "false");
 
-    function makeClickableSpan(text, isError) {
-      const span = document.createElement("span");
+        span.addEventListener("click", () => {
+          toggleSelection(span);
+        });
 
-      span.textContent = text;
-      span.classList.add("clickable");
-      span.dataset.correctError = isError ? "true" : "false";
+        span.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            toggleSelection(span);
+          }
+        });
 
-      span.addEventListener("click", function() {
-        if (gameFinished) {
+        return span;
+      }
+
+      function toggleSelection(span) {
+        if (completed) {
           return;
         }
 
         span.classList.toggle("selected");
-        updateSelectionCount();
 
-        const message = document.getElementById("message");
-        message.style.display = "none";
-        message.classList.remove("success");
-      });
+        const selected = span.classList.contains("selected");
+        span.setAttribute("aria-pressed", String(selected));
 
-      return span;
-    }
-
-    function addOrdinaryClickableText(container, text) {
-      const pieces = text.split(/(\s+)/);
-
-      pieces.forEach(function(piece) {
-        if (piece.trim() === "") {
-          container.appendChild(document.createTextNode(piece));
-        } else {
-          container.appendChild(makeClickableSpan(piece, false));
-        }
-      });
-    }
-
-    function isBoundaryCharacter(character) {
-      return (
-        character === undefined ||
-        !/[A-Za-z0-9À-ÿ–—'-]/.test(character)
-      );
-    }
-
-    function findNextError(text, startPosition, errorPhrases) {
-      let bestMatch = null;
-
-      errorPhrases.forEach(function(phrase) {
-        let searchPosition = startPosition;
-
-        while (searchPosition < text.length) {
-          const foundPosition = text.indexOf(phrase, searchPosition);
-
-          if (foundPosition === -1) {
-            break;
-          }
-
-          const beforeCharacter = text[foundPosition - 1];
-          const afterCharacter = text[foundPosition + phrase.length];
-
-          if (
-            isBoundaryCharacter(beforeCharacter) &&
-            isBoundaryCharacter(afterCharacter)
-          ) {
-            if (
-              bestMatch === null ||
-              foundPosition < bestMatch.position ||
-              (
-                foundPosition === bestMatch.position &&
-                phrase.length > bestMatch.phrase.length
-              )
-            ) {
-              bestMatch = {
-                position: foundPosition,
-                phrase: phrase
-              };
-            }
-
-            break;
-          }
-
-          searchPosition = foundPosition + 1;
-        }
-      });
-
-      return bestMatch;
-    }
-
-    function addClickableText(container, text, errorPhrases) {
-      let currentPosition = 0;
-      const remainingErrors = [...errorPhrases];
-
-      while (currentPosition < text.length) {
-        const nextError = findNextError(
-          text,
-          currentPosition,
-          remainingErrors
-        );
-
-        if (nextError === null) {
-          addOrdinaryClickableText(
-            container,
-            text.slice(currentPosition)
-          );
-          break;
-        }
-
-        addOrdinaryClickableText(
-          container,
-          text.slice(currentPosition, nextError.position)
-        );
-
-        container.appendChild(
-          makeClickableSpan(nextError.phrase, true)
-        );
-
-        const usedErrorIndex =
-          remainingErrors.indexOf(nextError.phrase);
-
-        if (usedErrorIndex !== -1) {
-          remainingErrors.splice(usedErrorIndex, 1);
-        }
-
-        currentPosition =
-          nextError.position + nextError.phrase.length;
-      }
-    }
-
-    function buildStory() {
-      const title = document.getElementById("title");
-      addClickableText(title, titleText, []);
-
-      const story = document.getElementById("news-story");
-
-      sections.forEach(function(section) {
-        let element;
-
-        if (section.type === "heading") {
-          element = document.createElement("div");
-          element.classList.add("section-heading");
-        } else {
-          element = document.createElement("p");
-        }
-
-        addClickableText(
-          element,
-          section.text,
-          section.errors
-        );
-
-        story.appendChild(element);
-      });
-    }
-
-    function checkAnswers() {
-      if (gameFinished) {
-        return;
+        updateSelectedCount();
       }
 
-      const selectedWords =
-        document.querySelectorAll(".selected");
+      function updateSelectedCount() {
+        const selectedCount =
+          document.querySelectorAll(".clickable-word.selected").length;
 
-      let correctSelections = 0;
-      let incorrectSelections = 0;
+        selectedCountElement.textContent = selectedCount;
+      }
 
-      selectedWords.forEach(function(word) {
-        if (word.dataset.correctError === "true") {
-          correctSelections++;
-        } else {
-          incorrectSelections++;
-        }
-      });
+      function formatTime(milliseconds) {
+        const totalCentiseconds = Math.floor(milliseconds / 10);
+        const centiseconds = totalCentiseconds % 100;
+        const totalSeconds = Math.floor(totalCentiseconds / 100);
+        const seconds = totalSeconds % 60;
+        const minutes = Math.floor(totalSeconds / 60);
 
-      const message = document.getElementById("message");
+        return (
+          String(minutes).padStart(2, "0") +
+          ":" +
+          String(seconds).padStart(2, "0") +
+          "." +
+          String(centiseconds).padStart(2, "0")
+        );
+      }
 
-      message.style.display = "block";
-      message.classList.remove("success");
-
-      if (
-        correctSelections === TOTAL_ERRORS &&
-        incorrectSelections === 0
-      ) {
-        gameFinished = true;
-        clearInterval(timerInterval);
-
-        const finalTime =
-          document.getElementById("timer").textContent;
-
-        document.body.classList.add("finished");
-        message.classList.add("success");
-
-        message.innerHTML =
-          `<span class="result-title">Competition Complete!</span>` +
-          `You correctly identified all 28 errors.<br>` +
-          `<strong>Final Time: ${finalTime}</strong>`;
-
-        document.getElementById("check-button").disabled = true;
-        document.getElementById("reset-button").disabled = true;
-
-        window.scrollTo({
-          top: document.body.scrollHeight,
-          behavior: "smooth"
-        });
-      } else {
-        let selectionMessage = "";
-
-        if (incorrectSelections === 0) {
-          selectionMessage =
-            "You have not selected any incorrect words.";
-        } else if (incorrectSelections === 1) {
-          selectionMessage =
-            "You have also selected 1 word that is not an error.";
-        } else {
-          selectionMessage =
-            `You have also selected ${incorrectSelections} words ` +
-            `that are not errors.`;
+      function updateTimer() {
+        if (completed) {
+          return;
         }
 
-        message.innerHTML =
-          `<span class="result-title">Not Quite!</span>` +
-          `You have correctly identified ` +
-          `<strong>${correctSelections} of 28</strong> errors.<br>` +
-          `${selectionMessage}<br><br>` +
-          `The timer is still running. Review the broadcast and try again.`;
+        const elapsed = performance.now() - startTime;
+        timerElement.textContent = formatTime(elapsed);
+
+        timerFrame = requestAnimationFrame(updateTimer);
+      }
+
+      function checkAnswers() {
+        if (completed) {
+          return;
+        }
+
+        const selectedWords = Array.from(
+          document.querySelectorAll(".clickable-word.selected")
+        );
+
+        const correctSelections = selectedWords.filter(
+          (word) => word.dataset.correct === "true"
+        ).length;
+
+        const incorrectSelections = selectedWords.filter(
+          (word) => word.dataset.correct !== "true"
+        ).length;
+
+        if (
+          correctSelections === TOTAL_ERRORS &&
+          incorrectSelections === 0
+        ) {
+          completeChallenge();
+          return;
+        }
+
+        resultElement.classList.remove("success");
+        resultElement.textContent =
+          `Correct selections: ${correctSelections} of ${TOTAL_ERRORS} ` +
+          `| Incorrect selections: ${incorrectSelections}`;
+      }
+
+      function completeChallenge() {
+        completed = true;
+        finishTime = performance.now();
+
+        cancelAnimationFrame(timerFrame);
+
+        const finalFormattedTime = formatTime(finishTime - startTime);
+
+        timerElement.textContent = finalFormattedTime;
+        finalTimeElement.textContent = finalFormattedTime;
+
+        resultElement.classList.add("success");
+        resultElement.textContent =
+          `All ${TOTAL_ERRORS} errors found with zero incorrect selections!`;
+
+        finalBanner.classList.add("visible");
+        checkButton.disabled = true;
+        clearButton.disabled = true;
 
         window.scrollTo({
           top: document.body.scrollHeight,
           behavior: "smooth"
         });
       }
-    }
 
-    function clearSelections() {
-      if (gameFinished) {
-        return;
+      function clearSelections() {
+        if (completed) {
+          return;
+        }
+
+        document
+          .querySelectorAll(".clickable-word.selected")
+          .forEach((word) => {
+            word.classList.remove("selected");
+            word.setAttribute("aria-pressed", "false");
+          });
+
+        resultElement.classList.remove("success");
+        resultElement.textContent =
+          "Selections cleared. The timer is still running.";
+
+        updateSelectedCount();
       }
 
-      const selectedWords =
-        document.querySelectorAll(".selected");
+      document
+        .querySelectorAll("[data-clickable]")
+        .forEach(buildClickableContent);
 
-      selectedWords.forEach(function(word) {
-        word.classList.remove("selected");
-      });
+      const answerCount = document.querySelectorAll(
+        '.clickable-word[data-correct="true"]'
+      ).length;
 
-      updateSelectionCount();
+      if (answerCount !== TOTAL_ERRORS) {
+        console.error(
+          `Configuration error: expected ${TOTAL_ERRORS} answers, ` +
+          `but found ${answerCount}.`
+        );
 
-      const message = document.getElementById("message");
-      message.style.display = "none";
-      message.classList.remove("success");
-    }
+        resultElement.textContent =
+          "Configuration error: the answer count is incorrect.";
 
-    buildStory();
-    updateTimer();
+        checkButton.disabled = true;
+      }
 
-    timerInterval = setInterval(updateTimer, 10);
+      checkButton.addEventListener("click", checkAnswers);
+      clearButton.addEventListener("click", clearSelections);
 
-    document
-      .getElementById("check-button")
-      .addEventListener("click", checkAnswers);
-
-    document
-      .getElementById("reset-button")
-      .addEventListener("click", clearSelections);
+      updateSelectedCount();
+      updateTimer();
+    })();
   </script>
-
 </body>
-
 </html>

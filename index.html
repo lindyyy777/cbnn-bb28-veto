@@ -117,12 +117,17 @@
       cursor: pointer;
     }
 
+    button:disabled {
+      cursor: default;
+      opacity: 0.55;
+    }
+
     #check-button {
       background-color: #111111;
       color: #ffffff;
     }
 
-    #check-button:hover {
+    #check-button:hover:not(:disabled) {
       background-color: #333333;
     }
 
@@ -146,6 +151,7 @@
     #message.success {
       border-width: 5px;
       font-size: 21px;
+      animation: victoryPulse 0.8s ease-in-out 2;
     }
 
     .result-title {
@@ -165,6 +171,20 @@
 
     .finished .selected:hover {
       background-color: #ffe875;
+    }
+
+    @keyframes victoryPulse {
+      0% {
+        transform: scale(1);
+      }
+
+      50% {
+        transform: scale(1.025);
+      }
+
+      100% {
+        transform: scale(1);
+      }
     }
   </style>
 </head>
@@ -186,8 +206,9 @@
   <div class="instructions">
     Hidden throughout Chen-Bot's broadcast are exactly 28 errors.
     Click every word you believe contains an error. Selected words will
-    turn yellow. Click a selected word again to remove it. The timer will
-    continue until all 28 errors have been found.
+    turn yellow. Click a selected word again to remove it. You may check
+    your answers as many times as you need, but the timer will continue
+    until all 28 errors have been found.
   </div>
 
   <div id="news-story"></div>
@@ -212,13 +233,6 @@
     let timerInterval;
 
     const titleText = `CBNN: BREAKING NEWS`;
-
-    /*
-      The "errors" list tells the computer which incorrect words
-      belong to each paragraph.
-
-      Players cannot see this information on the webpage.
-    */
 
     const sections = [
       {
@@ -266,7 +280,7 @@
       {
         type: "paragraph",
         text: `On eviction night, the House voted 6–2 to evict Garrett, making him the first casualty of the season. With Garrett's departure, the game now stands at 5 Heroes, 4 Villains, and 1 Mastermind.`,
-        errors: ["6–2", "5", "4"]
+        errors: ["6–2", "5 Heroes", "4 Villains"]
       },
 
       {
@@ -289,14 +303,20 @@
 
       {
         type: "paragraph",
-        text: `Dee waste no time making an impact, winning the opening Head of Household competition, "Who's the Hero?", and nominating Mallory Aurichio, Taylor Brown, and Yash Patel.`,
-        errors: ["waste", "Hero"]
+        text: `The new Houseguests added players by traveling back in time to 1989 Long Beach, California; 2018 Fiji; and 2010 Las Vegas, where Rome, Chuk, and Jason respectively won safety.`,
+        errors: ["1989"]
       },
 
       {
         type: "paragraph",
-        text: `The Power of Veto competition, "Past Tense," featured Big Brother legends Dr. Will Kirby and Howie Gordon. Mallory won the Veto and removed herself from the block, forcing Dee to nominate Ashley Trent as the replacement.`,
-        errors: ["Past", "Trent"]
+        text: `Dee waste no time making an impact. The cast traveled back in time to 150 Million BC for the opening Head of Household competition, where Dee won power and nominated Mallory Aurichio, Taylor Brown, and Yash Patel.`,
+        errors: ["waste", "150 Million BC"]
+      },
+
+      {
+        type: "paragraph",
+        text: `The Power of Veto competition, "Back From the Future," featured Big Brother legends Dr. Will Kirby and Howie Gordon. Mallory won the Veto and removed herself from the block, forcing Dee to nominate Ashley Trent as the replacement.`,
+        errors: ["Trent"]
       },
 
       {
@@ -330,14 +350,6 @@
       }
     ];
 
-    /*
-      This removes punctuation from the beginning and end of a word.
-
-      For example:
-      "Eviction!", becomes Eviction
-      Hero?", becomes Hero
-    */
-
     function cleanWord(word) {
       return word
         .replace(/^[^A-Za-z0-9À-ÿ–—'-]+/, "")
@@ -346,13 +358,8 @@
 
     function formatTime(milliseconds) {
       const totalCentiseconds = Math.floor(milliseconds / 10);
-
       const minutes = Math.floor(totalCentiseconds / 6000);
-
-      const seconds = Math.floor(
-        (totalCentiseconds % 6000) / 100
-      );
-
+      const seconds = Math.floor((totalCentiseconds % 6000) / 100);
       const centiseconds = totalCentiseconds % 100;
 
       return (
@@ -380,55 +387,137 @@
         document.querySelectorAll(".selected").length;
 
       document.getElementById("selection-count").textContent =
-        "Words Selected: " + selectedWords;
+        "Answers Selected: " + selectedWords;
     }
 
-    function addClickableText(container, text, errorWords) {
-      const pieces = text.split(/(\s+)/);
+    function makeClickableSpan(text, isError) {
+      const span = document.createElement("span");
 
-      const unusedErrors = [...errorWords];
+      span.textContent = text;
+      span.classList.add("clickable");
+      span.dataset.correctError = isError ? "true" : "false";
 
-      pieces.forEach(function(piece) {
-        const span = document.createElement("span");
-
-        span.textContent = piece;
-
-        if (piece.trim() !== "") {
-          span.classList.add("clickable");
-
-          const cleanedPiece = cleanWord(piece);
-          const errorPosition = unusedErrors.indexOf(cleanedPiece);
-
-          if (errorPosition !== -1) {
-            span.dataset.correctError = "true";
-            unusedErrors.splice(errorPosition, 1);
-          } else {
-            span.dataset.correctError = "false";
-          }
-
-          span.addEventListener("click", function() {
-            if (gameFinished) {
-              return;
-            }
-
-            span.classList.toggle("selected");
-
-            updateSelectionCount();
-
-            const message = document.getElementById("message");
-
-            message.style.display = "none";
-            message.classList.remove("success");
-          });
+      span.addEventListener("click", function() {
+        if (gameFinished) {
+          return;
         }
 
-        container.appendChild(span);
+        span.classList.toggle("selected");
+        updateSelectionCount();
+
+        const message = document.getElementById("message");
+        message.style.display = "none";
+        message.classList.remove("success");
       });
+
+      return span;
+    }
+
+    function addOrdinaryClickableText(container, text) {
+      const pieces = text.split(/(\s+)/);
+
+      pieces.forEach(function(piece) {
+        if (piece.trim() === "") {
+          container.appendChild(document.createTextNode(piece));
+        } else {
+          container.appendChild(makeClickableSpan(piece, false));
+        }
+      });
+    }
+
+    function isBoundaryCharacter(character) {
+      return (
+        character === undefined ||
+        !/[A-Za-z0-9À-ÿ–—'-]/.test(character)
+      );
+    }
+
+    function findNextError(text, startPosition, errorPhrases) {
+      let bestMatch = null;
+
+      errorPhrases.forEach(function(phrase) {
+        let searchPosition = startPosition;
+
+        while (searchPosition < text.length) {
+          const foundPosition = text.indexOf(phrase, searchPosition);
+
+          if (foundPosition === -1) {
+            break;
+          }
+
+          const beforeCharacter = text[foundPosition - 1];
+          const afterCharacter = text[foundPosition + phrase.length];
+
+          if (
+            isBoundaryCharacter(beforeCharacter) &&
+            isBoundaryCharacter(afterCharacter)
+          ) {
+            if (
+              bestMatch === null ||
+              foundPosition < bestMatch.position ||
+              (
+                foundPosition === bestMatch.position &&
+                phrase.length > bestMatch.phrase.length
+              )
+            ) {
+              bestMatch = {
+                position: foundPosition,
+                phrase: phrase
+              };
+            }
+
+            break;
+          }
+
+          searchPosition = foundPosition + 1;
+        }
+      });
+
+      return bestMatch;
+    }
+
+    function addClickableText(container, text, errorPhrases) {
+      let currentPosition = 0;
+      const remainingErrors = [...errorPhrases];
+
+      while (currentPosition < text.length) {
+        const nextError = findNextError(
+          text,
+          currentPosition,
+          remainingErrors
+        );
+
+        if (nextError === null) {
+          addOrdinaryClickableText(
+            container,
+            text.slice(currentPosition)
+          );
+          break;
+        }
+
+        addOrdinaryClickableText(
+          container,
+          text.slice(currentPosition, nextError.position)
+        );
+
+        container.appendChild(
+          makeClickableSpan(nextError.phrase, true)
+        );
+
+        const usedErrorIndex =
+          remainingErrors.indexOf(nextError.phrase);
+
+        if (usedErrorIndex !== -1) {
+          remainingErrors.splice(usedErrorIndex, 1);
+        }
+
+        currentPosition =
+          nextError.position + nextError.phrase.length;
+      }
     }
 
     function buildStory() {
       const title = document.getElementById("title");
-
       addClickableText(title, titleText, []);
 
       const story = document.getElementById("news-story");
@@ -477,18 +566,11 @@
       message.style.display = "block";
       message.classList.remove("success");
 
-      /*
-        The game is complete only when:
-        1. All 28 correct errors are selected.
-        2. No incorrect words are selected.
-      */
-
       if (
         correctSelections === TOTAL_ERRORS &&
         incorrectSelections === 0
       ) {
         gameFinished = true;
-
         clearInterval(timerInterval);
 
         const finalTime =
@@ -553,7 +635,6 @@
       updateSelectionCount();
 
       const message = document.getElementById("message");
-
       message.style.display = "none";
       message.classList.remove("success");
     }
